@@ -4,7 +4,48 @@ Lot of things change in this version, moving to FXServer and MySQL full async re
 Many functions based on MySQL queries are now async too.
 A lot of those changes are not yet documented.
 ```
+# 👋 Hi, I'm Kassio!
 
+Welcome to my GitHub profile! Here you'll find my projects, experiments, and contributions. 🚀  
+
+---
+
+## ❤️ Support My Work
+
+If my projects help you or you like what I do, consider supporting me on **GitHub Sponsors**:
+
+[![GitHub Sponsors](https://img.shields.io/github/sponsors/kassio1m?label=Sponsor&style=for-the-badge&logo=github-sponsors)](https://github.com/sponsors/kassio1m)
+
+---
+
+## 🚀 Featured Projects
+
+### 🔹 Project One
+Short description about what this project does.
+
+### 🔹 Project Two
+Short description about what this project does.
+
+---
+
+## 🛠 Tech Stack
+
+- Lua
+- FiveM
+- ESX / vRP
+- Linux
+- MySQL
+
+---
+
+## 📫 Contact
+
+- 📧 Email: your@email.com  
+- 💬 Discord: yourdiscord#0000  
+
+---
+
+Thanks for visiting my profile! 🙌
 # vRP
 FiveM RP addon/framework
 
