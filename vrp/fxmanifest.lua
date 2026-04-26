@@ -1,5 +1,7 @@
 fx_version "cerulean"
 game "gta5"
+lua54 "yes"
+use_fxv2_oal "yes"
 
 description "RP module/framework"
 
@@ -35,7 +37,8 @@ server_scripts{
   "modules/basic_garage.lua",
   "modules/basic_items.lua",
   "modules/basic_skinshop.lua",
-  "modules/cloakroom.lua"
+  "modules/cloakroom.lua",
+  "modules/paycheck.lua"
 }
 
 -- client scripts

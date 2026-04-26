@@ -1,4 +1,4 @@
-local cfg = module("cfg/paychecks")
+local cfg = module("cfg/paycheck")
 local paychecks = cfg.paychecks
 local playersPaid = {}
 
