@@ -32,6 +32,7 @@ function vRP.openSkinshop(source,parts)
       -- start building menu
       local menudata = {
         name=lang.skinshop.title(),
+        legacy=true,
         css={top = "75px", header_color="rgba(0,255,125,0.75)"}
       }
 

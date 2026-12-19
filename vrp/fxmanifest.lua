@@ -5,6 +5,8 @@ use_fxv2_oal "yes"
 
 description "RP module/framework"
 
+dependency "ox_lib"
+shared_script "@ox_lib/init.lua"
 
 ui_page "gui/index.html"
 
@@ -54,6 +56,7 @@ client_scripts{
   "client/map.lua",
   "client/identity.lua",
   "client/basic_garage.lua",
+  "client/basic_atm.lua",
   "client/police.lua",
   "client/admin.lua",
   "client/keymappings.lua",

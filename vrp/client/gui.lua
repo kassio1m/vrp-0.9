@@ -46,11 +46,62 @@ end)
 
 -- MENU
 
+local ox_menu_id = "vrp:dynamic"
+local ox_menu
+local ox_prompt
+
+local function close_ox_menu()
+  local menu = ox_menu
+  if not menu then return end
+
+  ox_menu = nil
+  if lib.getOpenMenu() == ox_menu_id then lib.hideMenu() end
+  vRPserver.closeMenu({menu.id})
+end
+
+local function menu_text(text)
+  if text == nil then return nil end
+  return tostring(text):gsub("<[bB][rR]%s*/?>","\n"):gsub("<[^>]+>",""):gsub("~[nN]~","\n"):gsub("~[^~]+~","")
+end
+
 function tvRP.openMenuData(menudata)
-  SendNUIMessage({act="open_menu", menudata = menudata})
+  close_ox_menu()
+
+  if menudata.legacy then
+    SendNUIMessage({act="open_menu", menudata = menudata})
+    return
+  end
+
+  SendNUIMessage({act="close_menu"})
+  local menu = {id = menudata.id, selected = 1}
+  ox_menu = menu
+  local options = {}
+  for i,choice in ipairs(menudata.choices) do
+    options[i] = {label = menu_text(choice[1]), description = menu_text(choice[2]), close = false}
+  end
+
+  lib.registerMenu({
+    id = ox_menu_id,
+    title = menu_text(menudata.name),
+    position = "bottom-right",
+    options = options,
+    onSelected = function(selected) menu.selected = selected end,
+    onClose = function()
+      if ox_menu == menu then
+        ox_menu = nil
+        vRPserver.closeMenu({menu.id})
+      end
+    end
+  },function(selected)
+    if ox_menu == menu and menudata.choices[selected] then
+      vRPserver.validMenuChoice({menu.id,menudata.choices[selected][1],0})
+    end
+  end)
+  lib.showMenu(ox_menu_id)
 end
 
 function tvRP.closeMenu()
+  close_ox_menu()
   SendNUIMessage({act="close_menu"})
 end
 
@@ -150,10 +201,28 @@ Citizen.CreateThread(function()
 end)
 -- PROMPT
 
-function tvRP.prompt(title,default_text)
-  SendNUIMessage({act="prompt",title=title,text=tostring(default_text)})
-  SetNuiFocus(true)
-end
+lib.callback.register("vrp:prompt",function(title,default_text)
+  if ox_prompt then lib.closeInputDialog() end
+  local prompt = {}
+  ox_prompt = prompt
+  local menu = ox_menu
+  if menu and lib.getOpenMenu() == ox_menu_id then lib.hideMenu() end
+
+  local result = lib.inputDialog(menu_text(title),{{
+    type = "textarea",
+    label = menu_text(title),
+    default = tostring(default_text),
+    autosize = true
+  }})
+
+  if ox_prompt == prompt then
+    ox_prompt = nil
+    if menu and ox_menu == menu and not lib.getOpenMenu() and not lib.getOpenContextMenu() then
+      lib.showMenu(ox_menu_id,menu.selected)
+    end
+  end
+  return result and tostring(result[1] or "") or ""
+end)
 
 -- REQUEST
 
@@ -168,15 +237,6 @@ RegisterNUICallback("menu",function(data,cb)
     vRPserver.closeMenu({data.id})
   elseif data.act == "valid" then
     vRPserver.validMenuChoice({data.id,data.choice,data.mod})
-  end
-end)
-
--- gui prompt event
-RegisterNUICallback("prompt",function(data,cb)
-  if data.act == "close" then
-    SetNuiFocus(false)
-    SetNuiFocus(false)
-    vRPserver.promptResult({data.result})
   end
 end)
 

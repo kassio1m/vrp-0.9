@@ -1,6 +1,9 @@
 
 local cfg = {}
 
+-- Set to false to use the original vRP ATM menu and notifications.
+cfg.use_ox_lib = true
+
 -- list of atms positions
 
 cfg.atms = {

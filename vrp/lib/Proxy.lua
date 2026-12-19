@@ -1,56 +1,86 @@
--- Proxy interface system, used to add/call functions between resources
-
-local Debug = module("lib/Debug")
+local Tools = module("lib/Tools")
 
 local Proxy = {}
 
-local proxy_rdata = {}
-local function proxy_callback(rvalues) -- save returned values, TriggerEvent is synchronous
-  proxy_rdata = rvalues
+local function proxy_resolve(itable, key)
+	local mtable = getmetatable(itable)
+	local iname = mtable.name
+	local ids = mtable.ids
+	local callbacks = mtable.callbacks
+	local identifier = mtable.identifier
+
+	local fname = key
+	local no_wait = false
+
+	if string.sub(key, 1, 1) == "_" then
+		fname = string.sub(key, 2)
+		no_wait = true
+	end
+
+	local fcall = function(...)
+		local rid, r
+
+		if no_wait then
+			rid = -1
+		else
+			r = async()
+			rid = ids:gen()
+			callbacks[rid] = r
+		end
+
+		local args = {...}
+		TriggerEvent(iname..":proxy", fname, args, identifier, rid)
+
+		if not no_wait then
+			return r:wait()
+		end
+	end
+
+	itable[key] = fcall
+	return fcall
 end
 
-local function proxy_resolve(itable,key)
-  local iname = getmetatable(itable).name
-
-  -- generate access function
-  local fcall = function(args,callback)
-    if args == nil then
-      args = {}
-    end
-
-    TriggerEvent(iname..":proxy",key,args,proxy_callback)
-    return table.unpack(proxy_rdata) -- returns
-  end
-
-  itable[key] = fcall -- add generated call to table (optimization)
-  return fcall
-end
-
---- Add event handler to call interface functions (can be called multiple times for the same interface name with different tables)
 function Proxy.addInterface(name, itable)
-  AddEventHandler(name..":proxy",function(member,args,callback)
-    if Debug.active then
-      Debug.pbegin("proxy_"..name..":"..member.." "..json.encode(Debug.safeTableCopy(args)))
-    end
+	AddEventHandler(name..":proxy", function(member, args, identifier, rid)
+		local f = itable[member]
+		local rets = {}
 
-    local f = itable[member]
+		if type(f) == "function" then
+			rets = { f(table.unpack(args)) }
+		end
 
-    if type(f) == "function" then
-      callback({f(table.unpack(args))}) -- call function with and return values through callback
-      -- CancelEvent() -- cancel event doesn't seem to cancel the event for the other handlers, but if it does, uncomment this
-    else
-      print("error: proxy call "..name..":"..member.." not found")
-    end
-
-    if Debug.active then
-      Debug.pend()
-    end
-  end)
+		if rid >= 0 then
+			TriggerEvent(name..":"..identifier..":proxy_res", rid, rets)
+		end
+	end)
 end
 
-function Proxy.getInterface(name)
-  local r = setmetatable({},{ __index = proxy_resolve, name = name })
-  return r
+function Proxy.getInterface(name, identifier)
+	if not identifier then
+		identifier = GetCurrentResourceName()
+	end
+
+	local ids = Tools.newIDGenerator()
+	local callbacks = {}
+
+	local r = setmetatable({}, {
+		__index = proxy_resolve,
+		name = name,
+		ids = ids,
+		callbacks = callbacks,
+		identifier = identifier
+	})
+
+	AddEventHandler(name..":"..identifier..":proxy_res", function(rid, rets)
+		local callback = callbacks[rid]
+		if callback then
+			ids:free(rid)
+			callbacks[rid] = nil
+			callback(table.unpack(rets or {}))
+		end
+	end)
+
+	return r
 end
 
 return Proxy

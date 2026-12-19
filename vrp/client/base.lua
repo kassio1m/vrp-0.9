@@ -119,9 +119,8 @@ function tvRP.getNearestPlayer(radius)
 end
 
 function tvRP.notify(msg)
-  SetNotificationTextEntry("STRING")
-  AddTextComponentString(msg)
-  DrawNotification(true, false)
+  local text = tostring(msg):gsub("~[nN]~","\n"):gsub("~[^~]+~","")
+  lib.notify({description = text, type = "inform"})
 end
 
 function tvRP.notifyPicture(icon, type, sender, title, text)

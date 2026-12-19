@@ -27,6 +27,24 @@ function module(rsc, path) -- load a LUA resource file as module
   end
 end
 
+function async(func)
+  if func then
+    return Citizen.CreateThread(func)
+  end
+
+  local p = promise.new()
+  return setmetatable({
+    wait = function()
+      local values = Citizen.Await(p)
+      return table.unpack(values, 1, values.n)
+    end
+  }, {
+    __call = function(_, ...)
+      p:resolve(table.pack(...))
+    end
+  })
+end
+
 -- generate a task metatable (helper to return delayed values with timeout)
 --- dparams: default params in case of timeout or empty cbr()
 --- timeout: milliseconds, default 5000

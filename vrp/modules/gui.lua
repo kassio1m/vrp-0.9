@@ -18,7 +18,7 @@ function vRP.openMenu(source,menudef)
   -- send menudata to client
   -- choices
   for k,v in pairs(menudef) do
-    if k ~= "name" and k ~= "onclose" and k ~= "css" then
+    if k ~= "name" and k ~= "onclose" and k ~= "css" and k ~= "legacy" then
       table.insert(menudata.choices,{k,v[2]})
     end
   end
@@ -31,6 +31,7 @@ function vRP.openMenu(source,menudef)
   -- name
   menudata.name = menudef.name or "Menu"
   menudata.css = menudef.css or {}
+  menudata.legacy = not cfg.ox_menus or menudef.legacy or #menudata.choices == 0
 
   -- set new id
   menudata.id = menu_ids:gen() 
@@ -54,9 +55,13 @@ local prompts = {}
 
 -- prompt textual (and multiline) information from player
 function vRP.prompt(source,title,default_text,cb_result)
-  prompts[source] = cb_result
-
-  vRPclient.prompt(source,{title,default_text})
+  local pending = {}
+  prompts[source] = pending
+  lib.callback("vrp:prompt",source,function(text)
+    if prompts[source] ~= pending then return end
+    prompts[source] = nil
+    cb_result(source,type(text) == "string" and text or "")
+  end,title,tostring(default_text or ""))
 end
 
 -- REQUEST
@@ -167,7 +172,7 @@ function tvRP.closeMenu(id)
 
     menu_ids:free(id)
     client_menus[id] = nil
-    rclient_menus[source] = nil
+    if rclient_menus[source] == id then rclient_menus[source] = nil end
   end
 end
 
@@ -182,19 +187,6 @@ function tvRP.validMenuChoice(id,choice,mod)
         cb(source,choice,mod)
       end
     end
-  end
-end
-
--- receive prompt result
-function tvRP.promptResult(text)
-  if text == nil then
-    text = ""
-  end
-
-  local prompt = prompts[source]
-  if prompt ~= nil then
-    prompts[source] = nil
-    prompt(source,text)
   end
 end
 
@@ -287,6 +279,7 @@ AddEventHandler("vRP:playerSpawn",function(user_id, source, first_spawn)
 end)
 
 AddEventHandler("vRP:playerLeave", function(user_id, source)
+  prompts[source] = nil
   -- force close opened menu on leave
   local id = rclient_menus[source]
   if id ~= nil then
